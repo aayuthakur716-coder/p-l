@@ -5,7 +5,7 @@ import {Upload,RefreshCw,ChevronDown,ChevronUp,FileSpreadsheet} from 'lucide-rea
 const inr=(v:any)=>Number(v||0).toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
 function parseCsv(text:string){const rows:string[][]=[];let row:string[]=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted}else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(x=>x.trim()))rows.push(row);const headers=rows.shift()?.map(x=>x.trim())||[];return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]??'').trim()])));}
 const num=(v:any)=>v===''||v==null?null:Number(v);
-function parseTime(v:string){return new Date(v.replace(' IST Asia/Kolkata','').replace(' Asia/Kolkata','')).toISOString()}
+function parseTime(v:string){const normalized=v.replace(' IST Asia/Kolkata','').replace(' Asia/Kolkata','').replace(' ','T').replace(/(\\.\\d{3})\\d+/,'$1');const d=new Date(normalized);if(Number.isNaN(d.getTime()))throw new Error('Invalid timestamp: '+v);return d.toISOString()}
 export default function DeltaFillHistory({client,userId}:{client:any;userId:string}){
  const [items,setItems]=useState<any[]>([]),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[open,setOpen]=useState<string[]>([]),[file,setFile]=useState<File|null>(null);
  async function load(){setBusy(true);const {data,error}=await client.from('delta_fill_history').select('*').order('traded_at',{ascending:false}).limit(5000);if(error)setMsg(error.message);else setItems(data||[]);setBusy(false)}
